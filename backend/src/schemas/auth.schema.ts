@@ -41,6 +41,18 @@ export const verifyEmailSchema = z.object({
 
 export const resendCodeSchema = z.object({ email: emailField });
 
+export const resetPasswordSchema = z
+  .object({
+    email: emailField,
+    code: verifyEmailSchema.shape.code,
+    password: newPasswordSchema,
+  })
+  .refine((value) => value.password.toLowerCase() !== value.email, {
+    path: ['password'],
+    message: 'The password must not be your email address',
+  });
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 export type ResendCodeInput = z.infer<typeof resendCodeSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

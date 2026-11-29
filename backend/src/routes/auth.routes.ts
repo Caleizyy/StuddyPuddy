@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import {
+  forgotPassword,
   login,
   logout,
   me,
   register,
   resendCode,
+  resetPassword,
   verifyEmail,
 } from '../controllers/auth.controller.js';
 import { requireAuth } from '../middleware/requireAuth.js';
@@ -13,6 +15,7 @@ import {
   loginSchema,
   registerSchema,
   resendCodeSchema,
+  resetPasswordSchema,
   verifyEmailSchema,
 } from '../schemas/auth.schema.js';
 import { createLimiter } from '../middleware/rateLimit.js';
@@ -53,6 +56,14 @@ router.post(
   verifyEmail,
 );
 router.post('/auth/resend-verification', validate(resendCodeSchema), resendLimiter, resendCode);
+router.post('/auth/forgot-password', validate(resendCodeSchema), resendLimiter, forgotPassword);
+router.post(
+  '/auth/reset-password',
+  verifyIpLimiter,
+  validate(resetPasswordSchema),
+  verifyEmailLimiter,
+  resetPassword,
+);
 router.get('/auth/me', requireAuth, me);
 router.post('/auth/logout', requireAuth, logout);
 

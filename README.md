@@ -2,7 +2,7 @@
 
 StuddyPuddy is a study planner. You enter your deadlines and how many hours you can study on each weekday, and the app builds a day-by-day plan. It ranks tasks by urgency, spreads the hours over the days you have, and warns you when the deadlines cannot all be met.
 
-Each user only ever sees their own tasks, hours and plan. There are two roles: `user` (everyone who registers) and `admin`, who can only see totals (accounts, open and finished tasks), never anyone's tasks or hours. Each user can also set a personal daily study limit that caps every day of their own plan. A new account must confirm its email address with a 6-digit code (valid for 15 minutes, five tries) before it can log in.
+Each user only ever sees their own tasks, hours and plan. There are two roles: `user` (everyone who registers) and `admin`, who can only see totals (accounts, open and finished tasks), never anyone's tasks or hours. Each user can also set a personal daily study limit that caps every day of their own plan. A new account must confirm its email address with a 6-digit code (valid for 15 minutes, five tries) before it can log in. Anyone who forgets their password can reset it with another code sent to their email.
 
 Also in the app: a landing page, a dashboard (today's focus, deadlines, a seven day study chart), a profile with a username and a profile picture, a settings page (light or dark theme, density, week start, page to open after login, change password, sign out other devices, download your data, delete your account), task filters (status, category, search, deadline window, sort), splitting a big task into topics, and time logging (the plan schedules only the hours you have left).
 

@@ -4,7 +4,9 @@ import {
   loginUser,
   getCurrentUser,
   logoutUser,
+  requestPasswordReset,
   resendVerification,
+  resetPassword as resetUserPassword,
   verifyEmail as verifyEmailAddress,
 } from '../services/auth.service.js';
 
@@ -25,6 +27,16 @@ export async function verifyEmail(req: Request, res: Response) {
 
 export async function resendCode(req: Request, res: Response) {
   await resendVerification(req.body);
+  res.status(204).end();
+}
+
+export async function forgotPassword(req: Request, res: Response) {
+  await requestPasswordReset(req.body);
+  res.status(204).end();
+}
+
+export async function resetPassword(req: Request, res: Response) {
+  await resetUserPassword(req.body);
   res.status(204).end();
 }
 
