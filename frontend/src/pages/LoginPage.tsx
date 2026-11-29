@@ -30,7 +30,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, status, user } = useAuth();
-  const state = location.state as { from?: string; registered?: boolean } | null;
+  const state = location.state as { from?: string; verified?: boolean } | null;
   const requested = destinationFrom(location.state);
   // Without a page to return to, open the page the user chose in their settings
   const fallback = pathForDefaultPage(
@@ -51,6 +51,10 @@ export function LoginPage() {
         replace: true,
       });
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'EMAIL_NOT_VERIFIED') {
+        void navigate('/verify-email', { state: { email: values.email.trim(), codeSent: true } });
+        return;
+      }
       setError('root', {
         message:
           error instanceof ApiError ? error.message : 'Something went wrong. Please try again.',
@@ -65,9 +69,9 @@ export function LoginPage() {
       subtitle="Log in to see what to study today."
       pitch={{ heading: 'Your plan is waiting for you.', points: 'login' }}
     >
-      {state?.registered && (
+      {state?.verified && (
         <p role="status" className="mb-4 rounded-lg bg-muted p-3 text-sm">
-          Account created. Log in to get started.
+          Email verified. Log in to get started.
         </p>
       )}
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">

@@ -3,6 +3,11 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('../services/verification.service.js', () => ({
+  sendCode: vi.fn().mockResolvedValue(true),
+  useCode: vi.fn(),
+}));
+
 vi.mock('../repositories/user.repository.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../repositories/user.repository.js')>();
   return {

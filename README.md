@@ -2,7 +2,7 @@
 
 StuddyPuddy is a study planner. You enter your deadlines and how many hours you can study on each weekday, and the app builds a day-by-day plan. It ranks tasks by urgency, spreads the hours over the days you have, and warns you when the deadlines cannot all be met.
 
-Each user only ever sees their own tasks, hours and plan. There are two roles: `user` (everyone who registers) and `admin`, who can only see totals (accounts, open and finished tasks), never anyone's tasks or hours. Each user can also set a personal daily study limit that caps every day of their own plan.
+Each user only ever sees their own tasks, hours and plan. There are two roles: `user` (everyone who registers) and `admin`, who can only see totals (accounts, open and finished tasks), never anyone's tasks or hours. Each user can also set a personal daily study limit that caps every day of their own plan. A new account must confirm its email address with a 6-digit code (valid for 15 minutes, five tries) before it can log in.
 
 Also in the app: a landing page, a dashboard (today's focus, deadlines, a seven day study chart), a profile with a username and a profile picture, a settings page (light or dark theme, density, week start, page to open after login, change password, sign out other devices, download your data, delete your account), task filters (status, category, search, deadline window, sort), splitting a big task into topics, and time logging (the plan schedules only the hours you have left).
 
@@ -46,14 +46,16 @@ If the hours do not stretch far enough, the plan says so. Any task that does not
 
 3. Open `backend/.env` and set:
 
-   | Variable         | Meaning                                                       |
-   | ---------------- | ------------------------------------------------------------- |
-   | `MONGODB_URI`    | MongoDB connection string. The default uses a local server.   |
-   | `JWT_SECRET`     | Secret for signing login tokens. Any long random string.      |
-   | `SEED_PASSWORD`  | Password given to the sample users created by `npm run seed`. |
-   | `PORT`           | Backend port. Default 3000.                                   |
-   | `CORS_ORIGIN`    | Address of the frontend. Default `http://localhost:5173`.     |
-   | `JWT_EXPIRES_IN` | How long a login lasts. Default 7d.                           |
+   | Variable                     | Meaning                                                                                          |
+   | ---------------------------- | ------------------------------------------------------------------------------------------------ |
+   | `MONGODB_URI`                | MongoDB connection string. The default uses a local server.                                      |
+   | `JWT_SECRET`                 | Secret for signing login tokens. Any long random string.                                         |
+   | `SEED_PASSWORD`              | Password given to the sample users created by `npm run seed`.                                    |
+   | `PORT`                       | Backend port. Default 3000.                                                                      |
+   | `CORS_ORIGIN`                | Address of the frontend. Default `http://localhost:5173`.                                        |
+   | `JWT_EXPIRES_IN`             | How long a login lasts. Default 7d.                                                              |
+   | `MAIL_TRANSPORT`             | `console` (default in development) prints each email in the terminal, `brevo` sends it for real. |
+   | `BREVO_API_KEY`, `MAIL_FROM` | Only for `brevo`: the API key and a sender address verified at brevo.com.                        |
 
    If you change `PORT`, copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_URL` to the backend address. For example, use `http://localhost:3001` for `PORT=3001`.
 

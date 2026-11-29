@@ -1,13 +1,18 @@
 import { UserModel } from '../models/user.js';
+import { deleteCodesForUser } from './oneTimeCode.repository.js';
 
 export class DuplicateEmailError extends Error {}
 export class DuplicateUsernameError extends Error {}
 
 type NewUser = { name: string; email: string; passwordHash: string };
 
-async function insertUser(data: NewUser, role?: 'admin') {
+async function insertUser(data: NewUser, role?: 'admin', emailVerifiedAt?: Date) {
   try {
-    return await UserModel.create(role ? { ...data, role } : data);
+    return await UserModel.create({
+      ...data,
+      ...(role && { role }),
+      ...(emailVerifiedAt && { emailVerifiedAt }),
+    });
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) {
       throw new DuplicateEmailError('Email already registered');
@@ -19,7 +24,27 @@ async function insertUser(data: NewUser, role?: 'admin') {
 export const createUser = (data: NewUser) => insertUser(data);
 
 // Only used by the create-admin command; the app itself has no way to make an admin
-export const createAdminUser = (data: NewUser) => insertUser(data, 'admin');
+// The administrator is made by hand by someone with database access, so no email check is needed
+export const createAdminUser = (data: NewUser) => insertUser(data, 'admin', new Date());
+
+export function findUserByEmail(email: string) {
+  return UserModel.findOne({ email });
+}
+
+// Someone who registered but never entered the code can register again, for example after a typo
+// in the address or a lost email. Their name and password are replaced; a verified account is
+// never touched. Returns the account, or null when there is no unverified account for the email.
+export function replaceUnverifiedUser(email: string, name: string, passwordHash: string) {
+  return UserModel.findOneAndUpdate(
+    { email, emailVerifiedAt: null },
+    { $set: { name, passwordHash } },
+    { returnDocument: 'after' },
+  );
+}
+
+export async function markEmailVerified(id: string) {
+  await UserModel.updateOne({ _id: id }, { $set: { emailVerifiedAt: new Date() } });
+}
 
 export function findUserByEmailWithHash(email: string) {
   return UserModel.findOne({ email }).select('+passwordHash +avatar');
@@ -115,5 +140,5 @@ export async function raiseTokenVersion(id: string) {
 }
 
 export async function deleteUser(id: string) {
-  await UserModel.deleteOne({ _id: id });
+  await Promise.all([UserModel.deleteOne({ _id: id }), deleteCodesForUser(id)]);
 }

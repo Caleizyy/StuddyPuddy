@@ -3,15 +3,24 @@ import { config } from '../config/index.js';
 import {
   createUser,
   DuplicateEmailError,
+  findUserByEmail,
   findUserByEmailWithHash,
   bumpTokenVersion,
   findUserWithAvatar,
+  markEmailVerified,
+  replaceUnverifiedUser,
 } from '../repositories/user.repository.js';
-import type { RegisterInput, LoginInput } from '../schemas/auth.schema.js';
+import type {
+  RegisterInput,
+  LoginInput,
+  ResendCodeInput,
+  VerifyEmailInput,
+} from '../schemas/auth.schema.js';
 import { AppError } from '../utils/AppError.js';
 import { toDataUrl } from '../utils/image.js';
 import { toPreferences, type Preferences } from '../utils/preferences.js';
 import { signToken } from '../utils/token.js';
+import { sendCode, useCode } from './verification.service.js';
 
 // What the app needs to know about the signed-in person
 function toAuthUser(user: {
@@ -37,16 +46,28 @@ function toAuthUser(user: {
 export async function registerUser(input: RegisterInput) {
   const passwordHash = await bcrypt.hash(input.password, config.bcryptRounds);
 
+  let user;
   try {
-    const user = await createUser({ name: input.name, email: input.email, passwordHash });
-    return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt };
+    user = await createUser({ name: input.name, email: input.email, passwordHash });
   } catch (error) {
-    if (error instanceof DuplicateEmailError) {
+    if (!(error instanceof DuplicateEmailError)) throw error;
+    // An account nobody has verified does not own the address yet, so it can be registered again
+    user = await replaceUnverifiedUser(input.email, input.name, passwordHash);
+    if (!user) {
       const message = 'This email is already registered';
       throw new AppError(409, 'EMAIL_TAKEN', message, [{ field: 'email', message }]);
     }
-    throw error;
   }
+
+  // The account exists even if the email fails to send. The person can ask for the code again.
+  let codeSent = true;
+  try {
+    await sendCode(user, 'verify_email');
+  } catch (error) {
+    console.error('Could not send the verification email', error);
+    codeSent = false;
+  }
+  return { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt, codeSent };
 }
 
 // Compared against when the email is unknown, so the response time doesn't reveal which emails exist
@@ -60,8 +81,50 @@ export async function loginUser(input: LoginInput) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password');
   }
 
+  // Only said after the password was right, so this does not reveal which emails have accounts
+  if (!user.emailVerifiedAt) {
+    await sendCode(user, 'verify_email').catch((error: unknown) =>
+      console.error('Could not send the verification email', error),
+    );
+    throw new AppError(
+      403,
+      'EMAIL_NOT_VERIFIED',
+      'Verify your email address to log in. We sent you a code.',
+    );
+  }
+
   const token = await signToken(user.id, user.tokenVersion);
   return { token, user: toAuthUser(user) };
+}
+
+export async function verifyEmail(input: VerifyEmailInput) {
+  const user = await findUserByEmail(input.email);
+  // The same answer whether the address is unknown or the code is wrong
+  if (!user) {
+    throw new AppError(
+      400,
+      'CODE_INVALID',
+      'That code is wrong or has expired. Check it, or ask for a new one.',
+      [
+        {
+          field: 'code',
+          message: 'That code is wrong or has expired. Check it, or ask for a new one.',
+        },
+      ],
+    );
+  }
+  if (user.emailVerifiedAt) return;
+  await useCode(user.id, 'verify_email', input.code);
+  await markEmailVerified(user.id);
+}
+
+// Always succeeds from the outside, so it cannot be used to find out which emails are registered
+export async function resendVerification(input: ResendCodeInput) {
+  const user = await findUserByEmail(input.email);
+  if (!user || user.emailVerifiedAt) return;
+  await sendCode(user, 'verify_email').catch((error: unknown) =>
+    console.error('Could not send the verification email', error),
+  );
 }
 
 export async function getCurrentUser(userId: string) {

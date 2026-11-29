@@ -1,6 +1,6 @@
 # Data model
 
-StuddyPuddy stores its data in MongoDB, accessed through Mongoose. There are three collections. Tasks and availability belong to a user and reference the owner by `userId`, so every query for user data filters by that field. This is also what the data-privacy story relies on.
+StuddyPuddy stores its data in MongoDB, accessed through Mongoose. There are four collections. Tasks and availability belong to a user and reference the owner by `userId`, so every query for user data filters by that field. This is also what the data-privacy story relies on.
 
 ## users
 
@@ -8,6 +8,7 @@ StuddyPuddy stores its data in MongoDB, accessed through Mongoose. There are thr
 - `name`: string, required
 - `createdAt`, `updatedAt`: set automatically
 - `passwordHash`: string, bcrypt-hashed
+- `emailVerifiedAt`: date, or `null` (default) until the person enters the 6-digit code sent to their address. An account that is not verified cannot log in. The seed and the create-admin command set it.
 - `tokenVersion`: whole number, defaults to 0; incremented on logout to invalidate issued tokens
 - `role`: `user` (default) or `admin`. Set only by the seed or by hand in the database, never through the app. It is read from the database on every request, not from the login token.
 - `maxHoursPerDay`: number from 0.25 to 24, or `null` (default) for no limit. The user's own daily study limit, applied by the planning core.
@@ -36,6 +37,17 @@ One document per user per weekday.
 - `weekday`: whole number from 0 to 6, required; 0 is Sunday, 1 is Monday ... 6 is Saturday (the same numbering as JavaScript's `getUTCDay()`)
 - `hoursAvailable`: number from 0 to 24, required
 - `createdAt`, `updatedAt`: set automatically
+
+## onetimecodes
+
+The short codes sent by email. At most one per user and purpose.
+
+- `userId`: reference to a user, required
+- `purpose`: `verify_email` or `reset_password`
+- `codeHash`: a keyed hash (HMAC-SHA256) of the code, never the code itself
+- `expiresAt`: 15 minutes after sending; MongoDB removes the document after this time (TTL index)
+- `attempts`: how many times a code was tried; the code is thrown away after five
+- `sentAt`: when the code was sent; a new one cannot be sent within 60 seconds
 
 ## Relations
 

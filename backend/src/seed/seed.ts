@@ -1,6 +1,7 @@
 import type { Types } from 'mongoose';
 import { config } from '../config/index.js';
 import { connectDatabase, disconnectDatabase } from '../config/database.js';
+import { OneTimeCodeModel } from '../models/oneTimeCode.js';
 import { UserModel } from '../models/user.js';
 import { TaskModel } from '../models/task.js';
 import { AvailabilityModel } from '../models/availability.js';
@@ -58,18 +59,36 @@ async function seed() {
   const passwordHash = await bcrypt.hash(config.seedPassword, config.bcryptRounds);
 
   await connectDatabase();
-  await Promise.all([UserModel.init(), TaskModel.init(), AvailabilityModel.init()]);
+  await Promise.all([
+    UserModel.init(),
+    TaskModel.init(),
+    AvailabilityModel.init(),
+    OneTimeCodeModel.init(),
+  ]);
   await Promise.all([
     UserModel.deleteMany({}),
     TaskModel.deleteMany({}),
     AvailabilityModel.deleteMany({}),
+    OneTimeCodeModel.deleteMany({}),
   ]);
 
+  // The sample users count as verified, so nobody needs an inbox to try the app
+  const verified = { emailVerifiedAt: new Date() };
   const [normalUser, conflictUser, compareUser] = await UserModel.create([
-    { email: 'normal@example.com', name: 'Normal case', passwordHash: passwordHash },
-    { email: 'conflict@example.com', name: 'Conflict case', passwordHash: passwordHash },
+    { email: 'normal@example.com', name: 'Normal case', passwordHash: passwordHash, ...verified },
+    {
+      email: 'conflict@example.com',
+      name: 'Conflict case',
+      passwordHash: passwordHash,
+      ...verified,
+    },
     // Same tasks and hours as the normal user, to compare after one of them changes a setting
-    { email: 'compare@example.com', name: 'Same tasks as normal', passwordHash: passwordHash },
+    {
+      email: 'compare@example.com',
+      name: 'Same tasks as normal',
+      passwordHash: passwordHash,
+      ...verified,
+    },
   ]);
   // The only admin. The role can only be set here or by hand in the database, never through the app.
   await UserModel.create({
@@ -77,6 +96,7 @@ async function seed() {
     name: 'Admin',
     passwordHash: passwordHash,
     role: 'admin',
+    ...verified,
   });
 
   await TaskModel.create([...normalCaseTasks(normalUser._id), ...normalCaseTasks(compareUser._id)]);

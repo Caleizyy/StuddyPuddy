@@ -1,14 +1,22 @@
 import type { ReactNode } from 'react';
-import { CalendarCheck, ListChecks, TriangleAlert } from 'lucide-react';
+import { CalendarCheck, Clock, ListChecks, MailCheck, TriangleAlert } from 'lucide-react';
 import { PlanPreview } from '@/components/landing/PlanPreview';
 
 type Props = {
   title: string;
   subtitle: string;
   // What the right-hand panel says. Each page picks the message that fits the moment.
-  pitch: { heading: string; points: 'login' | 'register' };
+  pitch: { heading: string; points: 'login' | 'register' | 'code' };
   children: ReactNode;
 };
+
+const CODE_POINTS = [
+  {
+    icon: MailCheck,
+    text: 'The email comes from StuddyPuddy. Check your spam folder if it is not there.',
+  },
+  { icon: Clock, text: 'The code works for 15 minutes and for five tries.' },
+];
 
 const REGISTER_POINTS = [
   { icon: ListChecks, text: 'Add a deadline with a rough estimate of the hours it needs.' },
@@ -42,14 +50,16 @@ export function AuthShell({ title, subtitle, pitch, children }: Props) {
           </div>
         ) : (
           <ul className="max-w-md space-y-5">
-            {REGISTER_POINTS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-start gap-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-primary shadow-sm">
-                  <Icon className="size-5" />
-                </span>
-                <span className="pt-2 text-lg">{text}</span>
-              </li>
-            ))}
+            {(pitch.points === 'code' ? CODE_POINTS : REGISTER_POINTS).map(
+              ({ icon: Icon, text }) => (
+                <li key={text} className="flex items-start gap-4">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-primary shadow-sm">
+                    <Icon className="size-5" />
+                  </span>
+                  <span className="pt-2 text-lg">{text}</span>
+                </li>
+              ),
+            )}
           </ul>
         )}
       </aside>

@@ -10,6 +10,11 @@ import * as userRepository from '../repositories/user.repository.js';
 import { signToken } from '../utils/token.js';
 import { forgedToken, listRoutes, unsignedToken } from './helpers.js';
 
+vi.mock('../services/verification.service.js', () => ({
+  sendCode: vi.fn().mockResolvedValue(true),
+  useCode: vi.fn(),
+}));
+
 vi.mock('../repositories/user.repository.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../repositories/user.repository.js')>();
   return {
@@ -33,6 +38,7 @@ type FakeUser = {
   passwordHash: string;
   tokenVersion: number;
   role: 'user' | 'admin';
+  emailVerifiedAt: Date;
 };
 let users: FakeUser[] = [];
 
@@ -44,6 +50,7 @@ function addUser(id: string, role: 'user' | 'admin' = 'user'): FakeUser {
     passwordHash: bcrypt.hashSync(password, 4),
     tokenVersion: 0,
     role,
+    emailVerifiedAt: new Date(),
   };
   users.push(user);
   return user;
@@ -64,10 +71,16 @@ beforeEach(() => {
   }) as never);
 });
 
-const PUBLIC_ROUTES = ['GET /api/health', 'POST /api/auth/register', 'POST /api/auth/login'];
+const PUBLIC_ROUTES = [
+  'GET /api/health',
+  'POST /api/auth/register',
+  'POST /api/auth/login',
+  'POST /api/auth/verify-email',
+  'POST /api/auth/resend-verification',
+];
 const SAMPLE_ID = '507f1f77bcf86cd799439011';
 
-describe('S1: every route except the three public ones needs a login', () => {
+describe('S1: every route except the public ones needs a login', () => {
   const routes = listRoutes(app).map((route) => ({
     ...route,
     label: `${route.method} ${route.path}`,

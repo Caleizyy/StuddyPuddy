@@ -1,5 +1,12 @@
 import type { Request, Response } from 'express';
-import { registerUser, loginUser, getCurrentUser, logoutUser } from '../services/auth.service.js';
+import {
+  registerUser,
+  loginUser,
+  getCurrentUser,
+  logoutUser,
+  resendVerification,
+  verifyEmail as verifyEmailAddress,
+} from '../services/auth.service.js';
 
 export async function register(req: Request, res: Response) {
   const user = await registerUser(req.body);
@@ -9,6 +16,16 @@ export async function register(req: Request, res: Response) {
 export async function login(req: Request, res: Response) {
   const result = await loginUser(req.body);
   res.json(result);
+}
+
+export async function verifyEmail(req: Request, res: Response) {
+  await verifyEmailAddress(req.body);
+  res.status(204).end();
+}
+
+export async function resendCode(req: Request, res: Response) {
+  await resendVerification(req.body);
+  res.status(204).end();
 }
 
 export async function me(req: Request, res: Response) {

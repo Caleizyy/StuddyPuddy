@@ -2,7 +2,13 @@ import { api } from './client';
 import type { Preferences } from '@/lib/preferences';
 
 export type RegisterRequest = { name: string; email: string; password: string };
-export type RegisteredUser = { id: string; name: string; email: string; createdAt: string };
+export type RegisteredUser = {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+  codeSent: boolean; // false when the verification email could not be sent
+};
 export type UserRole = 'user' | 'admin';
 export type AuthUser = {
   id: string;
@@ -20,6 +26,12 @@ export const registerUser = (data: RegisterRequest) =>
 
 export const loginUser = (data: LoginRequest) =>
   api.post<{ token: string; user: AuthUser }>('/auth/login', data);
+
+export const verifyEmail = (data: { email: string; code: string }) =>
+  api.post<void>('/auth/verify-email', data);
+
+export const resendVerification = (email: string) =>
+  api.post<void>('/auth/resend-verification', { email });
 
 export const getCurrentUser = () => api.get<{ user: AuthUser }>('/auth/me');
 
