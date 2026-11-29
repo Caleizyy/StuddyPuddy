@@ -61,8 +61,10 @@ export function Navbar() {
 
   async function handleLogout() {
     setMoreOpen(false);
+    // Leave the signed-in pages first. If the session ended while one was open, the app would
+    // send you to the login page with that page as the place to return to.
+    void navigate('/', { replace: true });
     await logout();
-    void navigate('/login', { replace: true });
   }
 
   return (

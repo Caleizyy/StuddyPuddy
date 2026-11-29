@@ -108,6 +108,17 @@ describe('GET /api/plan', () => {
     expect(plan.feasible).toBe(false);
   });
 
+  it('says whether the user has any study time, even when every task is overdue', async () => {
+    await setHours(tokenAda, everyDay(2));
+    await addTask(tokenAda, 'Late', -1, 2);
+
+    const withHours = (await getPlan(tokenAda)).body.plan;
+    expect(withHours.hasStudyTime).toBe(true);
+    expect(withHours.schedule).toEqual([]);
+
+    expect((await getPlan(tokenBen)).body.plan.hasStudyTime).toBe(false);
+  });
+
   it('recalculates when a task is marked done', async () => {
     await setHours(tokenAda, everyDay(2));
     const labId = await addTask(tokenAda, 'Lab', 2, 3);

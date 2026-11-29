@@ -39,12 +39,18 @@ function PlanContent({ plan }: { plan: Plan }) {
 
       <PlanWarnings plan={plan} />
 
-      {plan.schedule.length === 0 && (
+      {plan.schedule.length === 0 && !plan.hasStudyTime && (
         <p className="text-sm text-muted-foreground">
           No study time is set, so nothing can be planned yet.{' '}
           <Link to="/availability" className="font-semibold text-primary hover:underline">
             Set your hours
           </Link>
+        </p>
+      )}
+      {plan.schedule.length === 0 && plan.hasStudyTime && plan.items.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Nothing can be scheduled because every open task is already past its deadline. Move a
+          deadline on the Tasks page to plan it.
         </p>
       )}
 

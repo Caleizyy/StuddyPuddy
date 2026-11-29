@@ -18,6 +18,10 @@ export function DeleteAccount() {
 
   async function confirm(event: React.FormEvent) {
     event.preventDefault();
+    if (password === '') {
+      setError('Enter your password to confirm.');
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
@@ -52,16 +56,21 @@ export function DeleteAccount() {
           type="password"
           autoComplete="current-password"
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          aria-invalid={!!error}
+          aria-describedby={error ? 'deleteError' : undefined}
+          onChange={(event) => {
+            setPassword(event.target.value);
+            setError(null);
+          }}
         />
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p id="deleteError" role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}
       </div>
       <div className="flex gap-2">
-        <Button type="submit" variant="destructive" disabled={busy || password === ''}>
+        <Button type="submit" variant="destructive" disabled={busy}>
           {busy ? 'Deleting...' : 'Delete everything'}
         </Button>
         <Button

@@ -1,5 +1,6 @@
 import { PlanningInputError } from '../core/errors.js';
 import { buildPlan } from '../core/plan.js';
+import { applyDailyLimit } from '../core/settings.js';
 import type { PlanTask } from '../core/types.js';
 import { listTasksForUser } from '../repositories/task.repository.js';
 import { AppError } from '../utils/AppError.js';
@@ -38,7 +39,9 @@ export async function getPlanForUser(userId: string, now: Date) {
         stepsTotal: steps.length,
       };
     });
-    return { generatedAt: now, settings, ...plan, items };
+    // Lets the screens tell "no study hours set" apart from "hours set, but nothing can be planned"
+    const hasStudyTime = applyDailyLimit(hoursByWeekday, settings).some((hours) => hours > 0);
+    return { generatedAt: now, settings, hasStudyTime, ...plan, items };
   } catch (error) {
     // The core says which field is wrong. We turn that into a normal API error.
     if (error instanceof PlanningInputError) {

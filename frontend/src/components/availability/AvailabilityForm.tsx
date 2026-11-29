@@ -55,7 +55,11 @@ export function AvailabilityForm({ initial }: { initial: WeeklyHours }) {
   });
 
   const hours = useWatch({ control, name: 'hours' });
-  const weeklyTotal = hours.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0);
+  // A day only counts when it holds a real number of hours; otherwise the total would add up values
+  // that cannot be saved
+  const isValidDay = (value: number) => Number.isFinite(value) && value >= 0 && value <= 24;
+  const allDaysValid = hours.every(isValidDay);
+  const weeklyTotal = hours.reduce((sum, value) => sum + (isValidDay(value) ? value : 0), 0);
 
   async function onSubmit(values: AvailabilityValues) {
     setJustSaved(false);
@@ -101,7 +105,7 @@ export function AvailabilityForm({ initial }: { initial: WeeklyHours }) {
                     <div
                       className="h-full rounded-full bg-primary transition-[width]"
                       style={{
-                        width: `${Math.min(100, ((Number.isFinite(hours[weekday]) ? hours[weekday] : 0) / 10) * 100)}%`,
+                        width: `${Math.min(100, ((isValidDay(hours[weekday]) ? hours[weekday] : 0) / 10) * 100)}%`,
                       }}
                     />
                   </div>
@@ -124,7 +128,11 @@ export function AvailabilityForm({ initial }: { initial: WeeklyHours }) {
             ))}
           </ul>
 
-          <p className="font-semibold">{weeklyTotal} h of study time in a typical week</p>
+          <p className="font-semibold">
+            {allDaysValid
+              ? `${weeklyTotal} h of study time in a typical week`
+              : 'Fix the days marked above to see your weekly total'}
+          </p>
 
           <FieldError message={errors.root?.message} />
           <div className="flex items-center gap-3">
