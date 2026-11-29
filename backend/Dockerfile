@@ -7,7 +7,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY backend/package.json backend/
 COPY frontend/package.json frontend/
-RUN npm ci --workspace backend --include-workspace-root=false --ignore-scripts
+# The root is included here because the compiler (TypeScript) is a root dev dependency
+RUN npm ci --workspace backend --include-workspace-root --ignore-scripts
 COPY backend backend
 RUN npm run build --workspace backend
 
