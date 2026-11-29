@@ -45,6 +45,7 @@ function account() {
     role: 'user',
     tokenVersion: 0,
     passwordHash: hash,
+    emailVerifiedAt: new Date('2026-10-01T00:00:00Z'),
     createdAt: new Date('2026-10-01T00:00:00Z'),
     preferences: stored.preferences,
   };

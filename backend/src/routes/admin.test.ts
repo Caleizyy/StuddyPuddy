@@ -5,6 +5,11 @@ import * as taskRepository from '../repositories/task.repository.js';
 import * as userRepository from '../repositories/user.repository.js';
 import { signToken } from '../utils/token.js';
 
+vi.mock('../services/verification.service.js', () => ({
+  sendCode: vi.fn().mockResolvedValue(true),
+  useCode: vi.fn(),
+}));
+
 vi.mock('../repositories/user.repository.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../repositories/user.repository.js')>();
   return { ...actual, findUserById: vi.fn(), countAllUsers: vi.fn(), createUser: vi.fn() };

@@ -19,7 +19,15 @@ const hash = bcrypt.hashSync(password, 4);
 beforeEach(() => {
   vi.mocked(userRepository.findUserByEmailWithHash).mockImplementation((async (email: string) =>
     email.startsWith('victim')
-      ? { id: 'v', name: 'V', email, passwordHash: hash, tokenVersion: 0, role: 'user' }
+      ? {
+          id: 'v',
+          name: 'V',
+          email,
+          passwordHash: hash,
+          tokenVersion: 0,
+          role: 'user',
+          emailVerifiedAt: new Date(),
+        }
       : null) as never);
 });
 

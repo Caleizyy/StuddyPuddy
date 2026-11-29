@@ -26,6 +26,23 @@ function positiveIntFromEnv(name: string, fallback: number): number {
   return Number(raw);
 }
 
+const MAIL_TRANSPORTS = ['console', 'brevo', 'memory'] as const;
+type MailTransport = (typeof MAIL_TRANSPORTS)[number];
+// Production sends real mail, tests keep it in memory, everything else prints it to the log
+const defaultTransport: MailTransport =
+  process.env.NODE_ENV === 'production'
+    ? 'brevo'
+    : process.env.NODE_ENV === 'test'
+      ? 'memory'
+      : 'console';
+const mailTransport = (process.env.MAIL_TRANSPORT ?? defaultTransport) as MailTransport;
+if (!MAIL_TRANSPORTS.includes(mailTransport)) {
+  throw new Error(`MAIL_TRANSPORT must be one of: ${MAIL_TRANSPORTS.join(', ')}`);
+}
+if (mailTransport === 'brevo' && (!process.env.BREVO_API_KEY || !process.env.MAIL_FROM)) {
+  throw new Error('Sending mail through Brevo needs BREVO_API_KEY and MAIL_FROM');
+}
+
 export const config = {
   env: process.env.NODE_ENV ?? 'development',
   port: positiveIntFromEnv('PORT', 3000),
@@ -52,6 +69,18 @@ export const config = {
   registerRateLimit: {
     windowMs: 60 * 60 * 1000,
     perIp: positiveIntFromEnv('REGISTER_LIMIT_PER_IP', 10),
+  },
+  mail: {
+    transport: mailTransport,
+    // A sender address that is verified in the mail service
+    from: process.env.MAIL_FROM ?? 'noreply@studdypuddy.local',
+    brevoApiKey: process.env.BREVO_API_KEY ?? '',
+  },
+  // The one-time codes sent by email (verifying an address, resetting a password)
+  codes: {
+    ttlMs: 15 * 60 * 1000,
+    maxAttempts: 5,
+    resendCooldownMs: 60 * 1000,
   },
   allowSeedWipe: process.env.ALLOW_SEED_WIPE === 'true',
 };

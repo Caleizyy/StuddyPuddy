@@ -29,8 +29,9 @@ export function RegisterPage() {
 
   async function onSubmit(values: RegisterForm) {
     try {
-      await registerUser(values);
-      void navigate('/login', { state: { registered: true } });
+      const { user } = await registerUser(values);
+      // The next step is entering the code we just emailed
+      void navigate('/verify-email', { state: { email: user.email, codeSent: user.codeSent } });
     } catch (error) {
       if (error instanceof ApiError && Array.isArray(error.details)) {
         for (const detail of error.details as { field: string; message: string }[]) {

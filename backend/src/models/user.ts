@@ -20,6 +20,9 @@ const userSchema = new Schema(
     email: { type: String, required: true, lowercase: true, trim: true },
     name: { type: String, required: true, trim: true },
     passwordHash: { type: String, required: true, select: false },
+    // Set when the person proves they own the address by entering the code we emailed. Until then
+    // they cannot log in. null means not verified yet.
+    emailVerifiedAt: { type: Date, default: null },
     tokenVersion: { type: Number, default: 0 },
     role: { type: String, enum: USER_ROLES, default: 'user' },
     // A public handle chosen by the user: lowercase letters, digits and underscores. Optional.

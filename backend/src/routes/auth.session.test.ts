@@ -23,6 +23,7 @@ const storedUser = {
   email: 'ada@example.com',
   passwordHash: bcrypt.hashSync(password, 4),
   tokenVersion: 0,
+  emailVerifiedAt: new Date('2026-10-01T00:00:00Z'),
 };
 
 async function loginAndGetToken() {

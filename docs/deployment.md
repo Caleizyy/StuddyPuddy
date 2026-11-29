@@ -22,7 +22,18 @@ What you need: a GitHub account with this repository, a free [MongoDB Atlas](htt
 
 The free API service falls asleep when idle, so the first request after a pause takes about a minute. Open the site before a demo.
 
-## 3. The administrator
+## 3. Email (Brevo)
+
+New accounts must verify their email address with a 6-digit code, so the API has to send email. Render's free services block the normal mail ports, so the API sends through Brevo's HTTPS API instead.
+
+1. Create a free [Brevo](https://www.brevo.com) account (300 emails a day).
+2. Add and verify a sender address (the address the codes come from). Brevo sends you a confirmation email.
+3. Under **SMTP & API**, create an API key.
+4. In `studdypuddy-api` set `BREVO_API_KEY` to the key and `MAIL_FROM` to the verified sender address. Without both, the API refuses to start in production, so a missing setting is noticed at once.
+
+Check it: register a new account on the web app. The code should arrive within a minute (look in the spam folder too). If it does not, open the API's logs in Render: a failed send is logged with the status Brevo answered.
+
+## 4. The administrator
 
 An administrator is never created through the app. Make one by hand from your own computer, with the Atlas string and a strong password:
 
@@ -32,8 +43,9 @@ ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=a-long-password MONGODB_URI="mongodb+
 
 The command refuses a password shorter than 12 characters and never changes an account that already exists. Do not run `npm run seed` against the cloud database: it wipes the data and creates the demo admin with a known password, and it refuses to run when `NODE_ENV` is `production`.
 
-## 4. After deploying
+## 5. After deploying
 
 - Check `https://<api address>/api/health`. It should answer `{"status":"ok"...}`.
-- Log in as the admin and open **Usage**: it shows only counts.
+- Log in as the admin and open **Usage**: it shows only counts. The administrator needs no email code.
+- Register a normal account and confirm the verification email arrives.
 - The security limits in `docs/verification-security.md` apply: the connection is HTTPS (Render provides it), but the login limiter counts per API copy and the token lives in the browser's local storage.

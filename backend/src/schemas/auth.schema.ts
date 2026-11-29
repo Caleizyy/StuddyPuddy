@@ -25,5 +25,23 @@ export const loginSchema = z.object({
   password: z.string({ error: 'Password is required' }).min(1, 'Password is required'),
 });
 
+const emailField = z
+  .string({ error: 'Email is required' })
+  .trim()
+  .toLowerCase()
+  .min(1, 'Email is required');
+
+export const verifyEmailSchema = z.object({
+  email: emailField,
+  code: z
+    .string({ error: 'Enter the 6-digit code' })
+    .trim()
+    .regex(/^\d{6}$/, 'The code has 6 digits'),
+});
+
+export const resendCodeSchema = z.object({ email: emailField });
+
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+export type ResendCodeInput = z.infer<typeof resendCodeSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;

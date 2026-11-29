@@ -23,6 +23,10 @@ services:
         sync: false # the web app's address, for example https://studdypuddy-web.onrender.com
       - key: TRUST_PROXY_HOPS
         value: '1' # Render's load balancer sits in front of the API
+      - key: BREVO_API_KEY
+        sync: false # from brevo.com: SMTP & API, API keys (verification emails)
+      - key: MAIL_FROM
+        sync: false # a sender address you verified in Brevo
 
   - type: web
     name: studdypuddy-web
