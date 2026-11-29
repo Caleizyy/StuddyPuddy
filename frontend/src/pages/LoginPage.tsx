@@ -30,7 +30,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, status, user } = useAuth();
-  const state = location.state as { from?: string; verified?: boolean } | null;
+  const state = location.state as { from?: string; verified?: boolean; reset?: boolean } | null;
   const requested = destinationFrom(location.state);
   // Without a page to return to, open the page the user chose in their settings
   const fallback = pathForDefaultPage(
@@ -74,6 +74,11 @@ export function LoginPage() {
           Email verified. Log in to get started.
         </p>
       )}
+      {state?.reset && (
+        <p role="status" className="mb-4 rounded-lg bg-muted p-3 text-sm">
+          Password changed. Log in with the new one.
+        </p>
+      )}
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
@@ -87,7 +92,15 @@ export function LoginPage() {
           {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">Password</Label>
+            <Link
+              to="/forgot-password"
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
           <PasswordInput
             id="password"
             autoComplete="current-password"

@@ -33,6 +33,12 @@ export const verifyEmail = (data: { email: string; code: string }) =>
 export const resendVerification = (email: string) =>
   api.post<void>('/auth/resend-verification', { email });
 
+export const requestPasswordReset = (email: string) =>
+  api.post<void>('/auth/forgot-password', { email });
+
+export const resetPassword = (data: { email: string; code: string; password: string }) =>
+  api.post<void>('/auth/reset-password', data);
+
 export const getCurrentUser = () => api.get<{ user: AuthUser }>('/auth/me');
 
 export const logoutUser = () => api.post<void>('/auth/logout', {});

@@ -77,6 +77,8 @@ const PUBLIC_ROUTES = [
   'POST /api/auth/login',
   'POST /api/auth/verify-email',
   'POST /api/auth/resend-verification',
+  'POST /api/auth/forgot-password',
+  'POST /api/auth/reset-password',
 ];
 const SAMPLE_ID = '507f1f77bcf86cd799439011';
 

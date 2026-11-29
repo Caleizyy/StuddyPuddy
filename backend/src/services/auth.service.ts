@@ -8,17 +8,20 @@ import {
   bumpTokenVersion,
   findUserWithAvatar,
   markEmailVerified,
+  replacePasswordHash,
   replaceUnverifiedUser,
 } from '../repositories/user.repository.js';
 import type {
   RegisterInput,
   LoginInput,
   ResendCodeInput,
+  ResetPasswordInput,
   VerifyEmailInput,
 } from '../schemas/auth.schema.js';
 import { AppError } from '../utils/AppError.js';
 import { toDataUrl } from '../utils/image.js';
 import { toPreferences, type Preferences } from '../utils/preferences.js';
+import { invalidCodeError } from '../utils/codeErrors.js';
 import { signToken } from '../utils/token.js';
 import { sendCode, useCode } from './verification.service.js';
 
@@ -100,19 +103,7 @@ export async function loginUser(input: LoginInput) {
 export async function verifyEmail(input: VerifyEmailInput) {
   const user = await findUserByEmail(input.email);
   // The same answer whether the address is unknown or the code is wrong
-  if (!user) {
-    throw new AppError(
-      400,
-      'CODE_INVALID',
-      'That code is wrong or has expired. Check it, or ask for a new one.',
-      [
-        {
-          field: 'code',
-          message: 'That code is wrong or has expired. Check it, or ask for a new one.',
-        },
-      ],
-    );
-  }
+  if (!user) throw invalidCodeError();
   if (user.emailVerifiedAt) return;
   await useCode(user.id, 'verify_email', input.code);
   await markEmailVerified(user.id);
@@ -125,6 +116,27 @@ export async function resendVerification(input: ResendCodeInput) {
   await sendCode(user, 'verify_email').catch((error: unknown) =>
     console.error('Could not send the verification email', error),
   );
+}
+
+// Always succeeds from the outside, so it cannot be used to find out which emails are registered
+export async function requestPasswordReset(input: ResendCodeInput) {
+  const user = await findUserByEmail(input.email);
+  if (!user) return;
+  await sendCode(user, 'reset_password').catch((error: unknown) =>
+    console.error('Could not send the password reset email', error),
+  );
+}
+
+export async function resetPassword(input: ResetPasswordInput) {
+  const user = await findUserByEmail(input.email);
+  if (!user) throw invalidCodeError();
+
+  await useCode(user.id, 'reset_password', input.code);
+  const passwordHash = await bcrypt.hash(input.password, config.bcryptRounds);
+  // Raises the token version too, so every session that was signed in is signed out
+  await replacePasswordHash(user.id, passwordHash);
+  // The code came to this inbox, which also proves the address is theirs
+  if (!user.emailVerifiedAt) await markEmailVerified(user.id);
 }
 
 export async function getCurrentUser(userId: string) {

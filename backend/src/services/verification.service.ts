@@ -7,7 +7,7 @@ import {
   findCode,
   saveCode,
 } from '../repositories/oneTimeCode.repository.js';
-import { AppError } from '../utils/AppError.js';
+import { invalidCodeError } from '../utils/codeErrors.js';
 import { sendMail } from './mailer.js';
 
 const MESSAGES: Record<CodePurpose, { subject: string; intro: string }> = {
@@ -66,8 +66,6 @@ export async function sendCode(
   return true;
 }
 
-const WRONG_CODE = 'That code is wrong or has expired. Check it, or ask for a new one.';
-
 // Checks a code. A right code is used up. A wrong one counts as a try, and after too many tries
 // the code is thrown away so it cannot be guessed.
 export async function useCode(
@@ -77,15 +75,12 @@ export async function useCode(
   now = new Date(),
 ) {
   const counted = await countAttempt(userId, purpose);
-  const fail = () =>
-    new AppError(400, 'CODE_INVALID', WRONG_CODE, [{ field: 'code', message: WRONG_CODE }]);
-
-  if (!counted || counted.expiresAt.getTime() <= now.getTime()) throw fail();
+  if (!counted || counted.expiresAt.getTime() <= now.getTime()) throw invalidCodeError();
   if (counted.attempts > config.codes.maxAttempts) {
     await deleteCode(userId, purpose);
-    throw fail();
+    throw invalidCodeError();
   }
-  if (!sameHash(counted.codeHash, hashCode(userId, purpose, code))) throw fail();
+  if (!sameHash(counted.codeHash, hashCode(userId, purpose, code))) throw invalidCodeError();
 
   await deleteCode(userId, purpose);
 }
