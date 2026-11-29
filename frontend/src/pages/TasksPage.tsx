@@ -83,6 +83,9 @@ export function TasksPage() {
 
   // Only the newest request may update the list, so a slow old answer cannot overwrite a newer one
   const latestRequest = useRef(0);
+  // After the first load the page and its filter bar stay on screen while a new list loads,
+  // otherwise the search box would be rebuilt and lose focus on every keystroke
+  const hasLoaded = useRef(false);
   const loadTasks = useCallback(
     (quiet = false) => {
       const request = ++latestRequest.current;
@@ -92,6 +95,7 @@ export function TasksPage() {
           if (request !== latestRequest.current) return;
           setTasks(result.tasks);
           setTotal(result.total);
+          hasLoaded.current = true;
           setLoadState('ready');
         })
         .catch(() => {
@@ -102,7 +106,7 @@ export function TasksPage() {
   );
 
   useEffect(() => {
-    loadTasks();
+    loadTasks(hasLoaded.current);
   }, [loadTasks]);
 
   // The plan, looked up by task id, with each task's position in the priority order
@@ -193,7 +197,7 @@ export function TasksPage() {
         <ErrorState
           title="We could not load your tasks"
           message="Your tasks are safe. Check your connection and try again."
-          onRetry={loadTasks}
+          onRetry={() => loadTasks()}
         />
       )}
       {loadState === 'ready' && total > 0 && (

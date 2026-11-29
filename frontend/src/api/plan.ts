@@ -33,6 +33,7 @@ export type PlanWarning = {
 export type Plan = {
   generatedAt: string;
   settings: { maxHoursPerDay: number | null }; // the personal daily limit that shaped this plan
+  hasStudyTime: boolean; // false when no weekday has any study hours left after the daily limit
   items: PlanItem[]; // unfinished tasks, highest priority first
   schedule: ScheduleEntry[]; // study hours per day, ordered by date
   warnings: PlanWarning[];

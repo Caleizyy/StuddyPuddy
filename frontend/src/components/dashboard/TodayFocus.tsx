@@ -14,7 +14,8 @@ type Props = {
 export function TodayFocus({ plan, greeting, dateText, onLogTime }: Props) {
   const { entries, hours } = todaysFocus(plan);
   const noTasks = plan.items.length === 0;
-  const noHours = !noTasks && plan.schedule.length === 0;
+  const noHours = !noTasks && !plan.hasStudyTime;
+  const allPastDue = !noTasks && plan.hasStudyTime && plan.schedule.length === 0;
 
   return (
     <section aria-label="Today" className="rounded-2xl border border-border bg-card p-6 md:p-8">
@@ -47,13 +48,21 @@ export function TodayFocus({ plan, greeting, dateText, onLogTime }: Props) {
                   ? 'Nothing to study. You have no unfinished tasks.'
                   : noHours
                     ? 'No study time is set, so nothing can be planned.'
-                    : 'Nothing is planned for today. Enjoy the break, or get ahead.'}
+                    : allPastDue
+                      ? 'Every open task is past its deadline, so nothing can be planned.'
+                      : 'Nothing is planned for today. Enjoy the break, or get ahead.'}
               </p>
               <Link
-                to={noTasks ? '/tasks' : noHours ? '/availability' : '/plan'}
+                to={noTasks || allPastDue ? '/tasks' : noHours ? '/availability' : '/plan'}
                 className="inline-flex min-h-11 w-fit items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
               >
-                {noTasks ? 'Add a task' : noHours ? 'Set your hours' : 'See the plan'}
+                {noTasks
+                  ? 'Add a task'
+                  : allPastDue
+                    ? 'Review tasks'
+                    : noHours
+                      ? 'Set your hours'
+                      : 'See the plan'}
               </Link>
             </div>
           ) : (
