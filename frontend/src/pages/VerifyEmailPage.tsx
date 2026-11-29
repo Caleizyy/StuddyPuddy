@@ -1,15 +1,12 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
-import { ApiError } from '@/api/client';
+import { useLocation, useNavigate } from 'react-router';
 import { resendVerification, verifyEmail } from '@/api/auth';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { CodeInput } from '@/components/auth/CodeInput';
+import { EmailField, FieldError, ResendFooter, StatusNote } from '@/components/auth/CodeFormParts';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useCountdown } from '@/hooks/useCountdown';
-
-const RESEND_WAIT_SECONDS = 60;
+import { messageOf, useResendCode } from '@/hooks/useResendCode';
 
 export function VerifyEmailPage() {
   const navigate = useNavigate();
@@ -18,16 +15,17 @@ export function VerifyEmailPage() {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(
-    state?.email
-      ? state.codeSent === false
-        ? 'We could not send the email. Press "Send a new code" to try again.'
-        : `We sent a 6-digit code to ${state.email}.`
-      : null,
-  );
-  // A code was sent a moment ago when we arrive here, so the first wait has already begun
-  const { seconds, start } = useCountdown(
-    state?.email && state.codeSent !== false ? RESEND_WAIT_SECONDS : 0,
+
+  const codeSent = !!state?.email && state.codeSent !== false;
+  const resend = useResendCode(
+    resendVerification,
+    email,
+    codeSent,
+    !state?.email
+      ? null
+      : codeSent
+        ? `We sent a 6-digit code to ${state.email}.`
+        : 'We could not send the email. Press "Send a new code" to try again.',
   );
 
   async function onSubmit(event: React.FormEvent) {
@@ -40,31 +38,12 @@ export function VerifyEmailPage() {
       await verifyEmail({ email: email.trim(), code });
       void navigate('/login', { replace: true, state: { verified: true } });
     } catch (failure) {
-      setError(
-        failure instanceof ApiError ? failure.message : 'Something went wrong. Please try again.',
-      );
+      setError(messageOf(failure, 'Something went wrong. Please try again.'));
       setBusy(false);
     }
   }
 
-  async function sendAgain() {
-    setError(null);
-    if (!email.trim()) return setError('Enter your email address first.');
-    try {
-      await resendVerification(email.trim());
-      start(RESEND_WAIT_SECONDS);
-      setNotice(
-        `If ${email.trim()} has an account waiting to be verified, a new code is on its way.`,
-      );
-    } catch (failure) {
-      setError(
-        failure instanceof ApiError
-          ? failure.message
-          : 'We could not send a new code. Please try again.',
-      );
-    }
-  }
-
+  const shownError = error ?? resend.error;
   return (
     <AuthShell
       title="Check your email"
@@ -72,56 +51,25 @@ export function VerifyEmailPage() {
       pitch={{ heading: 'One quick step and you are in.', points: 'code' }}
     >
       <form onSubmit={(event) => void onSubmit(event)} noValidate className="space-y-4">
-        {notice && (
-          <p role="status" className="rounded-lg bg-muted p-3 text-sm">
-            {notice}
-          </p>
-        )}
-        {!state?.email && (
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </div>
-        )}
+        {resend.notice && <StatusNote>{resend.notice}</StatusNote>}
+        {!state?.email && <EmailField value={email} onChange={setEmail} />}
         <div className="space-y-2">
           <Label htmlFor="code">Verification code</Label>
           <CodeInput
             id="code"
             value={code}
             onChange={setCode}
-            aria-invalid={!!error}
-            aria-describedby={error ? 'code-error' : undefined}
+            aria-invalid={!!shownError}
+            aria-describedby={shownError ? 'code-error' : undefined}
             autoFocus
           />
-          {error && (
-            <p id="code-error" role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
+          {shownError && <FieldError id="code-error">{shownError}</FieldError>}
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? 'Checking...' : 'Verify email'}
         </Button>
       </form>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-        <button
-          type="button"
-          onClick={() => void sendAgain()}
-          disabled={seconds > 0}
-          className="min-h-11 font-medium text-primary hover:underline disabled:text-muted-foreground disabled:no-underline"
-        >
-          {seconds > 0 ? `Send a new code in ${seconds} s` : 'Send a new code'}
-        </button>
-        <Link to="/login" className="font-medium text-primary hover:underline">
-          Back to log in
-        </Link>
-      </div>
+      <ResendFooter seconds={resend.seconds} onResend={() => void resend.resend()} />
     </AuthShell>
   );
 }

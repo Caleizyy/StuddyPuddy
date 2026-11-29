@@ -20,25 +20,18 @@ export async function login(req: Request, res: Response) {
   res.json(result);
 }
 
-export async function verifyEmail(req: Request, res: Response) {
-  await verifyEmailAddress(req.body);
-  res.status(204).end();
-}
+// A route that does something and answers "done" with no body
+const noContent =
+  <T>(action: (input: T) => Promise<void>) =>
+  async (req: Request, res: Response) => {
+    await action(req.body as T);
+    res.status(204).end();
+  };
 
-export async function resendCode(req: Request, res: Response) {
-  await resendVerification(req.body);
-  res.status(204).end();
-}
-
-export async function forgotPassword(req: Request, res: Response) {
-  await requestPasswordReset(req.body);
-  res.status(204).end();
-}
-
-export async function resetPassword(req: Request, res: Response) {
-  await resetUserPassword(req.body);
-  res.status(204).end();
-}
+export const verifyEmail = noContent(verifyEmailAddress);
+export const resendCode = noContent(resendVerification);
+export const forgotPassword = noContent(requestPasswordReset);
+export const resetPassword = noContent(resetUserPassword);
 
 export async function me(req: Request, res: Response) {
   res.json({ user: await getCurrentUser(req.userId!) });

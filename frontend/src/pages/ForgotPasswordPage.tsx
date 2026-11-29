@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ApiError } from '@/api/client';
 import { requestPasswordReset } from '@/api/auth';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { messageOf } from '@/hooks/useResendCode';
 
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
@@ -23,9 +23,7 @@ export function ForgotPasswordPage() {
       await requestPasswordReset(address);
       void navigate('/reset-password', { state: { email: address, codeSent: true } });
     } catch (failure) {
-      setError(
-        failure instanceof ApiError ? failure.message : 'Something went wrong. Please try again.',
-      );
+      setError(messageOf(failure, 'Something went wrong. Please try again.'));
       setBusy(false);
     }
   }

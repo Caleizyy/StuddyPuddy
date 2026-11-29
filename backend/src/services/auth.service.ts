@@ -21,6 +21,7 @@ import type {
 import { AppError } from '../utils/AppError.js';
 import { toDataUrl } from '../utils/image.js';
 import { toPreferences, type Preferences } from '../utils/preferences.js';
+import { invalidCodeError } from '../utils/codeErrors.js';
 import { signToken } from '../utils/token.js';
 import { sendCode, useCode } from './verification.service.js';
 
@@ -102,19 +103,7 @@ export async function loginUser(input: LoginInput) {
 export async function verifyEmail(input: VerifyEmailInput) {
   const user = await findUserByEmail(input.email);
   // The same answer whether the address is unknown or the code is wrong
-  if (!user) {
-    throw new AppError(
-      400,
-      'CODE_INVALID',
-      'That code is wrong or has expired. Check it, or ask for a new one.',
-      [
-        {
-          field: 'code',
-          message: 'That code is wrong or has expired. Check it, or ask for a new one.',
-        },
-      ],
-    );
-  }
+  if (!user) throw invalidCodeError();
   if (user.emailVerifiedAt) return;
   await useCode(user.id, 'verify_email', input.code);
   await markEmailVerified(user.id);
@@ -140,8 +129,7 @@ export async function requestPasswordReset(input: ResendCodeInput) {
 
 export async function resetPassword(input: ResetPasswordInput) {
   const user = await findUserByEmail(input.email);
-  const message = 'That code is wrong or has expired. Check it, or ask for a new one.';
-  if (!user) throw new AppError(400, 'CODE_INVALID', message, [{ field: 'code', message }]);
+  if (!user) throw invalidCodeError();
 
   await useCode(user.id, 'reset_password', input.code);
   const passwordHash = await bcrypt.hash(input.password, config.bcryptRounds);
